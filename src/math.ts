@@ -1,0 +1,10 @@
+export type Ease = (t: number) => number;
+export const linear: Ease = (t) => t;
+export const smooth: Ease = (t) => t * t * (3 - 2 * t);
+export const easeIn: Ease = (t) => t * t * t;
+export const easeOut: Ease = (t) => 1 - (1 - t) ** 3;
+export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+export const clamp = (v: number, a = 0, b = 1) => Math.min(Math.max(v, a), b);
+export const damp = (a: number, b: number, rate: number, dt: number) => lerp(a, b, 1 - Math.exp(-rate * dt));
+export const turn = (from: number, to: number, t: number) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * t;
+export const wobble = (t: number, seed = 0) => Math.sin(t * 1.7 + seed * 12.9) * 0.5 + Math.sin(t * 3.1 + seed * 7.3) * 0.3 + Math.sin(t * 5.3 + seed * 3.7) * 0.2;

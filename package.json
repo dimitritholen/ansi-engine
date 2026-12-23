@@ -1,0 +1,28 @@
+{
+  "name": "ansi-engine",
+  "version": "0.1.0",
+  "description": "ANSI voxel engine for Three.js: 3D games in 16 colours and ░▒▓█",
+  "type": "module",
+  "license": "MIT",
+  "keywords": ["ansi", "voxel", "threejs", "game-engine", "bbs", "cp437", "webgl"],
+  "files": ["dist", "LICENSE", "FONT-LICENSE.md"],
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+  "types": "./dist/index.d.ts",
+  "sideEffects": false,
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && tsc -p tsconfig.build.json",
+    "build:site": "vite build --mode site",
+    "check": "tsc --noEmit",
+    "test": "node --test tests/*.test.ts",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": { "three": ">=0.180.0" },
+  "devDependencies": {
+    "@types/node": "^26.0.0",
+    "@types/three": "^0.188.0",
+    "three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
+}

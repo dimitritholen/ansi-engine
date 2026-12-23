@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import * as THREE from 'three';
+import { toAns } from '../src/ans.ts';
+import { VoxelGrid, VoxelModel } from '../src/model.ts';
+import { buildLut, lookup, PALETTES } from '../src/palette.ts';
+import { parseVox } from '../src/vox.ts';
+import { World } from '../src/world.ts';
+
+function pillar() {
+  const world = new World([64, 64, 64], 8);
+  const stone = world.grid.color(0x808080);
+  world.grid.box(0, 0, 0, 64, 8, 64, stone);
+  world.grid.box(28, 8, 28, 36, 48, 36, stone);
+  return world.build();
+}
+
+test('a model keeps only the faces you can see', () => {
+  const grid = new VoxelGrid([3, 3, 3]);
+  grid.box(0, 0, 0, 3, 3, 3, grid.color(0xffffff));
+  assert.equal(new VoxelModel(grid).faces.length / 2, 54);
+});
+
+test('what stands on the ground stays, what loses its foot falls', () => {
+  const world = pillar();
+  assert.equal(world.collapse(new THREE.Vector3(32, 12, 32)).pieces.length, 0);
+  world.carve(new THREE.Vector3(32, 14, 32), 8);
+  const { pieces } = world.collapse(new THREE.Vector3(32, 14, 32));
+  assert.equal(pieces.length, 1);
+  assert.ok(pieces[0].model.grid.size[1] > 20);
+  assert.equal(world.at(32, 40, 32), 0);
+  assert.ok(world.at(32, 2, 32) > 0);
+});
+
+test('bodies stop at walls and cannot leave the world', () => {
+  const world = pillar();
+  const at = new THREE.Vector3(20, 8, 32);
+  for (let i = 0; i < 60; i++) world.move(at, 1, 0, 3, 16);
+  assert.ok(at.x <= 25);
+  for (let i = 0; i < 60; i++) world.move(at, -1, 0, 3, 16);
+  assert.ok(at.x >= 3);
+});
+
+test('every palette finds its own colours', () => {
+  for (const palette of Object.values(PALETTES)) {
+    const [fg, bg] = lookup(buildLut(palette), 0, 0, 0);
+    assert.equal(palette.colors[fg], palette.colors[0]);
+    assert.equal(palette.colors[bg], palette.colors[0]);
+  }
+  const [fg, bg, shade] = lookup(buildLut(PALETTES.vga), 1, 1, 1);
+  assert.equal(shade === 4 ? fg : bg, 15);
+});
+
+test('reads MagicaVoxel files and turns z-up into y-up', () => {
+  const chunk = (name: string, body: Buffer) => {
+    const head = Buffer.alloc(12);
+    head.write(name);
+    head.writeUInt32LE(body.length, 4);
+    return Buffer.concat([head, body]);
+  };
+  const numbers = (...list: number[]) => Buffer.from(Uint32Array.from(list).buffer);
+  const rgba = Buffer.alloc(1024);
+  rgba.set([255, 128, 0, 255], 4 * 4);
+  const inside = Buffer.concat([chunk('SIZE', numbers(2, 3, 4)), chunk('XYZI', Buffer.concat([numbers(1), Buffer.from([1, 0, 3, 5])])), chunk('RGBA', rgba)]);
+  const main = Buffer.concat([Buffer.from('MAIN'), numbers(0, inside.length), inside]);
+  const file = Buffer.concat([Buffer.from('VOX '), numbers(150), main]);
+  const [model] = parseVox(file.buffer.slice(file.byteOffset, file.byteOffset + file.length) as ArrayBuffer);
+  assert.deepEqual(model.grid.size, [2, 4, 3]);
+  assert.equal(model.grid.get(1, 3, 2), 5);
+  assert.deepEqual([...model.grid.palette.subarray(20, 23)], [255, 128, 0]);
+});
+
+test('a snapshot is a valid .ANS file with a SAUCE record', () => {
+  const file = Buffer.from(toAns(new Float32Array(80 * 2 * 2 * 4).fill(1), 80, 2, buildLut(PALETTES.vga), 'Test'));
+  const sauce = file.subarray(-128);
+  assert.equal(sauce.toString('latin1', 0, 7), 'SAUCE00');
+  assert.equal(sauce.readUInt16LE(96), 80);
+  assert.equal(sauce.readUInt32LE(90), file.indexOf(26));
+});
