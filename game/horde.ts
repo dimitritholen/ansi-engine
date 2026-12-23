@@ -1,6 +1,5 @@
 import * as THREE from 'three';
-import { clamp, damp, easeOut, FlowField } from 'ansi-engine';
-import { Biped } from './biped.ts';
+import { Biped, clamp, damp, easeOut, FlowField } from 'ansi-engine';
 import type { Game } from './game.ts';
 import { boneBuild, bones } from './models.ts';
 

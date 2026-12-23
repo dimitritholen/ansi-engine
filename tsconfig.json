@@ -4,5 +4,5 @@
     "strict": true, "noUnusedLocals": true, "erasableSyntaxOnly": true, "allowImportingTsExtensions": true, "noEmit": true, "skipLibCheck": true, "types": ["node", "vite/client"],
     "paths": { "ansi-engine": ["./src/index.ts"] }
   },
-  "include": ["src", "game", "examples", "tests", "vite.config.ts"]
+  "include": ["src", "create-ansi-game/template/src", "game", "examples", "tests", "vite.config.ts"]
 }

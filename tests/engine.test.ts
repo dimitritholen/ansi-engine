@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import * as THREE from 'three';
 import { toAns } from '../src/ans.ts';
+import { TextMap } from '../src/map.ts';
 import { VoxelGrid, VoxelModel } from '../src/model.ts';
 import { buildLut, lookup, PALETTES } from '../src/palette.ts';
 import { parseVox } from '../src/vox.ts';
@@ -39,6 +41,21 @@ test('bodies stop at walls and cannot leave the world', () => {
   assert.ok(at.x <= 25);
   for (let i = 0; i < 60; i++) world.move(at, -1, 0, 3, 16);
   assert.ok(at.x >= 3);
+});
+
+test('a text map becomes a world', () => {
+  const map = new TextMap('###\n#@#\n###');
+  const world = map.build({ '.': { floor: 0x111111 }, '#': { wall: 0x222222, height: 20 } });
+  const [start] = map.find('@');
+  assert.deepEqual(start.toArray(), [24, 8, 24]);
+  assert.equal(world.ground(start.x, start.z, 60), 8);
+  assert.equal(world.ground(8, 24, 60), 28);
+});
+
+test('the tutorial builds exactly the starter game', () => {
+  const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8').replaceAll('\r', '');
+  const steps = [...read('../docs/tutorial.md').matchAll(/```ts\n([^]*?)\n```/g)].map((m) => m[1]);
+  assert.equal(steps.join('\n\n') + '\n', read('../create-ansi-game/template/src/main.ts'));
 });
 
 test('every palette finds its own colours', () => {

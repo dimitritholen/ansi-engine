@@ -1,0 +1,22 @@
+{
+  "name": "create-ansi-game",
+  "version": "0.1.0",
+  "description": "Start a 3D game in ANSI art with ansi-engine",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dimitritholen/ansi-engine.git",
+    "directory": "create-ansi-game"
+  },
+  "bin": {
+    "create-ansi-game": "index.js"
+  },
+  "files": [
+    "index.js",
+    "template"
+  ],
+  "engines": {
+    "node": ">=20"
+  }
+}

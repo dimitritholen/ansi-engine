@@ -1,0 +1,20 @@
+{
+  "name": "my-game",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "ansi-engine": "https://github.com/dimitritholen/ansi-engine/releases/download/v0.1.0/ansi-engine-0.1.0.tgz",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
+}

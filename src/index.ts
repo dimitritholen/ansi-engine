@@ -4,6 +4,8 @@ export { Voxels, Swarm } from './voxels.ts';
 export { Sculpt, lettering, ball, box, limb, curve, cylinder, mirror, both, without, type Shape, type Ink } from './sculpt.ts';
 export { loadVox, parseVox } from './vox.ts';
 export { World, type Loose, type Piece } from './world.ts';
+export { TextMap, type Tile } from './map.ts';
+export { Biped, humanoid, type Build, type Kit } from './biped.ts';
 export { Debris } from './debris.ts';
 export { FlowField } from './nav.ts';
 export { Light, Lighting } from './lights.ts';

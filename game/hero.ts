@@ -1,6 +1,5 @@
 import * as THREE from 'three';
-import { clamp, damp, Light } from 'ansi-engine';
-import { Biped } from './biped.ts';
+import { Biped, clamp, damp, Light } from 'ansi-engine';
 import type { Game } from './game.ts';
 import { hero, heroBuild } from './models.ts';
 
@@ -51,7 +50,7 @@ export class Hero {
   }
 
   hurt(amount: number, from: THREE.Vector3) {
-    if (!this.alive || this.safe > 0 || this.dash > 0) return;
+    if (!this.alive || this.safe > 0 || this.dash > 0 || this.game.boss.health <= 0) return;
     const { engine, sounds, debris } = this.game;
     this.health = Math.max(this.health - amount, 0);
     this.safe = 0.3;

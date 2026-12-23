@@ -1,7 +1,7 @@
-import * as THREE from 'three';
-import { World, type VoxelGrid } from 'ansi-engine';
+import type * as THREE from 'three';
+import { TextMap, type VoxelGrid, type World } from 'ansi-engine';
 
-const MAP = `
+const MAP = new TextMap(`
 ########################
 ##t.b....b.....b...b.t##
 #......................#
@@ -33,11 +33,11 @@ const MAP = `
 #######..........#######
 #######t....@...t#######
 #######o........o#######
-########################`.trim().split('\n').map((row) => row.trim());
+########################`);
 
-export const TILE = 16;
+export const TILE = MAP.tile;
 const TALL = 40;
-export const FLOOR = 8;
+export const FLOOR = MAP.floor;
 
 export interface Level {
   world: World;
@@ -49,7 +49,7 @@ export interface Level {
 }
 
 const hash = (x: number, y: number, z = 0) => ((Math.imul((x * 374761393) ^ (y * 668265263) ^ (z * 1274126177), 0x9e3779b1) >>> 12) & 1023) / 1023;
-const tile = (x: number, z: number) => MAP[z]?.[x] ?? ' ';
+const tile = (x: number, z: number) => MAP.at(x, z);
 const wall = (c: string) => c === '#' || c === '%';
 const pick = <T>(list: T[], at: number) => list[Math.min(Math.floor(at * list.length), list.length - 1)];
 
@@ -102,7 +102,7 @@ function lay(grid: VoxelGrid) {
     }
   }
 
-  for (let tz = 0; tz < MAP.length; tz++) for (let tx = 0; tx < MAP[tz].length; tx++) {
+  for (let tz = 0; tz < MAP.rows.length; tz++) for (let tx = 0; tx < MAP.rows[tz].length; tx++) {
     const c = tile(tx, tz);
     const [cx, cz] = [tx * TILE + 8, tz * TILE + 8];
     if (c === 'I') grid.box(cx - 9, FLOOR, cz - 9, cx + 9, 54, cz + 9, (x, y, z) => {
@@ -131,14 +131,13 @@ function lay(grid: VoxelGrid) {
 }
 
 export function createLevel(): Level {
-  const world = new World([MAP[0].length * TILE, 64, MAP.length * TILE], FLOOR);
+  const world = MAP.world();
   lay(world.grid);
   const char = world.grid.color(0x201c22);
   world.build();
-  const all = (mark: string) => MAP.flatMap((row, z) => [...row].flatMap((c, x) => (c === mark ? [new THREE.Vector3(x * TILE + 8, FLOOR, z * TILE + 8)] : [])));
-  const [start] = all('@');
-  start.x = (MAP[0].length * TILE) / 2;
-  const [throne] = all('B');
+  const [start] = MAP.find('@');
+  start.x = world.grid.size[0] / 2;
+  const [throne] = MAP.find('B');
   throne.x = start.x;
-  return { world, start, throne, braziers: all('t'), graves: all('s'), char };
+  return { world, start, throne, braziers: MAP.find('t'), graves: MAP.find('s'), char };
 }

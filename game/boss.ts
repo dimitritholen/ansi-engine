@@ -1,6 +1,5 @@
 import * as THREE from 'three';
-import { clamp, damp, lerp, Light, Swarm, turn, Voxels, wobble } from 'ansi-engine';
-import { Biped } from './biped.ts';
+import { Biped, clamp, damp, lerp, Light, Swarm, turn, Voxels, wobble } from 'ansi-engine';
 import type { Game } from './game.ts';
 import { boss, bossBuild, face, spark } from './models.ts';
 

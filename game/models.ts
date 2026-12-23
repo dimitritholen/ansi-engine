@@ -1,25 +1,4 @@
-import { ball, box, curve, cylinder, lettering, limb, mirror, Sculpt, type VoxelModel } from 'ansi-engine';
-
-export interface Kit {
-  torso: VoxelModel;
-  head: VoxelModel;
-  upper: VoxelModel;
-  fore: VoxelModel;
-  thigh: VoxelModel;
-  shin: VoxelModel;
-  weapon?: VoxelModel;
-  cape?: VoxelModel;
-}
-
-export interface Build {
-  hip: number;
-  spread: number;
-  shoulder: [number, number];
-  neck: number;
-  upper: number;
-  fore: number;
-  thigh: number;
-}
+import { ball, box, curve, cylinder, lettering, limb, mirror, Sculpt, type Build, type Kit } from 'ansi-engine';
 
 const [STEEL, DARK, GOLD, RED, BONE, OLD] = [0xb4bccc, 0x5a6070, 0xe8b040, 0xd82828, 0xe8dcc0, 0xa08c68];
 

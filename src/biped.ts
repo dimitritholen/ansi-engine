@@ -1,6 +1,44 @@
 import * as THREE from 'three';
-import { clamp, damp, easeIn, lerp, smooth, turn, Voxels } from 'ansi-engine';
-import type { Build, Kit } from './models.ts';
+import { clamp, damp, easeIn, lerp, smooth, turn } from './math.ts';
+import type { VoxelModel } from './model.ts';
+import { ball, box, limb, Sculpt } from './sculpt.ts';
+import { Voxels } from './voxels.ts';
+
+export interface Kit {
+  torso: VoxelModel;
+  head: VoxelModel;
+  upper: VoxelModel;
+  fore: VoxelModel;
+  thigh: VoxelModel;
+  shin: VoxelModel;
+  weapon?: VoxelModel;
+  cape?: VoxelModel;
+}
+
+export interface Build {
+  hip: number;
+  spread: number;
+  shoulder: [number, number];
+  neck: number;
+  upper: number;
+  fore: number;
+  thigh: number;
+}
+
+const person: Build = { hip: 11, spread: 2.2, shoulder: [5.2, 8], neck: 9.5, upper: 4.6, fore: 4.6, thigh: 5.4 };
+
+export function humanoid({ body = 0x3366ff, skin = 0xc88c60, legs = 0x444455, eyes = 0x202030, blade = 0xd8f4ff } = {}): Kit {
+  const part = (from: number, thick: number, color: number) => new Sculpt([-3, -from - 3, -3], [3, 3, 3]).add(limb([0, 0, 0], [0, -from, 0], thick), color);
+  return {
+    torso: new Sculpt([-6, -3, -4], [6, 12, 4]).add(box([0, 4.5, 0], [4.2, 5.4, 2.6], 1.4), body).add(box([0, -0.5, 0], [3.8, 1.6, 2.4], 1), legs).model(),
+    head: new Sculpt([-5, -1, -5], [5, 9, 5]).add(ball([0, 3.8, 0], 3.7), skin).paint(box([-1.5, 4, 4], [0.6, 0.8, 2]), eyes, 0.6).paint(box([1.5, 4, 4], [0.6, 0.8, 2]), eyes, 0.6).model(),
+    upper: part(4.4, 1.6, body).model(),
+    fore: part(4.4, 1.5, skin).model(),
+    thigh: part(5, 1.9, legs).model(),
+    shin: part(4.4, 1.8, legs).model(),
+    weapon: new Sculpt([-3, -3, -2], [3, 17, 2]).add(box([0, 8, 0], [1.3, 8, 0.6]), blade).add(box([0, 0.4, 0], [2.8, 0.7, 0.9]), 0x8a6030).model(),
+  };
+}
 
 const group = (parent: THREE.Object3D, x = 0, y = 0, z = 0) => {
   const g = new THREE.Group();
@@ -26,8 +64,10 @@ export class Biped extends THREE.Group {
   heavy = 0;
   private readonly seed = Math.random() * 9;
   private readonly build: Build;
+  private swing = 0;
+  private clock = 0;
 
-  constructor(kit: Kit, build: Build) {
+  constructor(kit: Kit = humanoid(), build = person) {
     super();
     this.build = build;
     this.body = group(this, 0, build.hip);
@@ -71,6 +111,29 @@ export class Biped extends THREE.Group {
 
   tip(out: THREE.Vector3, along: number) {
     return this.weapon.localToWorld(out.set(0, along, 0));
+  }
+
+  get striking() {
+    return this.swing > 0;
+  }
+
+  attack(seconds = 0.4) {
+    if (this.swing > 0) return false;
+    this.swing = seconds;
+    this.strike = 0;
+    this.side *= -1;
+    return true;
+  }
+
+  update(dt: number, speed = 0) {
+    this.clock += dt;
+    this.going = damp(this.going, Math.min(speed / 40, 1), 12, dt);
+    this.stride += dt * Math.min(speed, 90) * 0.24;
+    if (this.swing > 0) {
+      this.strike += dt / this.swing;
+      if (this.strike >= 1) [this.swing, this.strike] = [0, -1];
+    }
+    this.pose(dt, this.clock);
   }
 
   pose(dt: number, time: number) {

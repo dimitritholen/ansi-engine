@@ -73,6 +73,12 @@ export class Engine {
     if (world) this.scene.add(world);
   }
 
+  follow(at: THREE.Vector3, dt?: number, cutaway = 30) {
+    this.rig.look.lerp(at, dt === undefined ? 1 : 1 - Math.exp(-dt * 6));
+    this.focus.copy(this.rig.look);
+    this.lighting.uniforms.uCut.value.set(at.x, at.y + 5, at.z, cutaway);
+  }
+
   resize() {
     const box = this.canvas.getBoundingClientRect();
     const ratio = Math.min(devicePixelRatio, 2, Math.sqrt(MOST_PIXELS / Math.max(box.width * box.height, 1))) * this.ratio;
