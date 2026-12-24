@@ -95,7 +95,7 @@ Spot place(uvec2 f, int instance) {
     vec3 from = s.world - uCut.xyz;
     vec3 toward = normalize(cameraPosition - uCut.xyz);
     float along = dot(from, toward);
-    if (from.y > 1.0 && dot(from.xz, normalize(toward.xz)) > 3.0 && length(from - toward * along) < uCut.w * (0.72 + 0.28 * s.random)) s.hidden = true;
+    if (from.y > 1.0 && dot(from.xz, normalize(toward.xz)) > 3.0 && length(from - toward * along) < uCut.w * (0.94 + 0.06 * s.random)) s.hidden = true;
   }
   return s;
 }

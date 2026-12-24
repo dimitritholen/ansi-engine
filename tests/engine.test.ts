@@ -34,6 +34,17 @@ test('what stands on the ground stays, what loses its foot falls', () => {
   assert.ok(world.at(32, 2, 32) > 0);
 });
 
+test('what hangs over the edge of the checked area falls too', () => {
+  const world = pillar();
+  const flag = world.grid.color(0xff0000);
+  world.grid.box(36, 40, 32, 60, 44, 33, flag);
+  assert.equal(world.collapse(new THREE.Vector3(32, 12, 32), 12).pieces.length, 0);
+  world.carve(new THREE.Vector3(32, 14, 32), 8);
+  const { pieces } = world.collapse(new THREE.Vector3(32, 14, 32), 12);
+  assert.equal(pieces.length, 1);
+  assert.equal(world.at(58, 42, 32), 0);
+});
+
 test('bodies stop at walls and cannot leave the world', () => {
   const world = pillar();
   const at = new THREE.Vector3(20, 8, 32);
@@ -41,6 +52,24 @@ test('bodies stop at walls and cannot leave the world', () => {
   assert.ok(at.x <= 25);
   for (let i = 0; i < 60; i++) world.move(at, -1, 0, 3, 16);
   assert.ok(at.x >= 3);
+});
+
+test('a body slips past a small ledge and gets out of rubble', () => {
+  const world = new World([64, 64, 64], 8);
+  const stone = world.grid.color(0x808080);
+  world.grid.box(0, 0, 0, 64, 8, 64, stone);
+  world.grid.box(0, 8, 30, 30, 40, 34, stone);
+  world.build();
+  const at = new THREE.Vector3(32, 8, 20);
+  for (let i = 0; i < 60; i++) world.move(at, 0, 1, 4, 20);
+  assert.ok(at.z > 40);
+  const caught = new THREE.Vector3(32, 8, 30);
+  assert.ok(world.blocked(caught.x, 14, caught.z, 4, 14));
+  for (let i = 0; i < 30; i++) world.move(caught, 0, -1, 4, 20);
+  assert.ok(caught.z < 24);
+  const wall = new THREE.Vector3(12, 8, 20);
+  for (let i = 0; i < 60; i++) world.move(wall, 0, 1, 4, 20);
+  assert.ok(wall.z <= 26);
 });
 
 test('a text map becomes a world', () => {
