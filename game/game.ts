@@ -187,8 +187,11 @@ export class Game {
     debris.throw(loose, at, quiet ? 34 : 60, quiet ? 40 : 700);
     const fallen = world.collapse(at, Math.ceil(radius) + 26);
     debris.throw(fallen.loose, at, 20, 120);
-    for (const piece of fallen.pieces) debris.drop(piece, at);
-    horde.flow.scan(at, radius + 26);
+    horde.flow.scan(at, radius + 40);
+    for (const piece of fallen.pieces) {
+      debris.drop(piece, at);
+      horde.flow.scan(piece.at, piece.model.radius);
+    }
     if (quiet) return;
     this.flare(at);
     this.sounds.play('boom');

@@ -118,6 +118,7 @@ export class World extends THREE.Group {
         const [sx, sz] = x ? [0, side] : [side, 0];
         if (!free(at.x + sx, at.z + sz) || !free(at.x + x + sx, at.z + z + sz)) continue;
         const pace = Math.min(Math.abs(x + z) / aside, 1);
+        if (!free(at.x + sx * pace, at.z + sz * pace)) continue;
         at.x += sx * pace;
         at.z += sz * pace;
         return true;
@@ -191,7 +192,7 @@ export class World extends THREE.Group {
       queue[tail++] = i;
     };
     const flood = (head: number) => {
-      for (; head < tail; head++) for (let k = 0; k < 6; k++) push(queue[head] + steps[k]);
+      for (let next = head; next < tail; next++) for (let k = 0; k < 6; k++) push(queue[next] + steps[k]);
     };
     for (let z = 1; z < bd - 1; z++) for (let x = 1; x < bw - 1; x++) if (data[((floor - 1) * d + z - 1 + z0) * w + x - 1 + x0]) push(layer + z * bw + x);
     flood(0);

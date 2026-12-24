@@ -7,7 +7,7 @@ You make a small game: a knight, a room full of ghouls and a wall you have to bl
 ## Set up
 
 ```
-npx https://github.com/dimitritholen/ansi-engine/releases/download/v0.1.0/create-ansi-game-0.1.0.tgz my-game
+npx https://github.com/dimitritholen/ansi-engine/releases/download/v0.1.1/create-ansi-game-0.1.1.tgz my-game
 cd my-game
 npm install
 npm run dev
@@ -178,8 +178,13 @@ function explode() {
   const step = aim.clone().sub(at).setY(0).normalize().multiplyScalar(2);
   for (let i = 0; i < 40 && !world.at(at.x, at.y, at.z); i++) at.add(step);
   debris.throw(world.carve(at, 13), at);
-  for (const piece of world.collapse(at).pieces) debris.drop(piece, at);
-  paths.scan(at, 40);
+  const fallen = world.collapse(at);
+  debris.throw(fallen.loose, at);
+  paths.scan(at, 54);
+  for (const piece of fallen.pieces) {
+    debris.drop(piece, at);
+    paths.scan(piece.at, piece.model.radius);
+  }
   for (const foe of [...foes]) if (foe.position.distanceTo(at) < 26) kill(foe);
   flash.position.copy(at);
   flash.power = 5;
@@ -211,7 +216,7 @@ engine.start((dt) => {
 Left button for the sword, right button for fire. Blow up the brown wall and see who comes through.
 
 - `carve` cuts a ball out of the world. `collapse` finds what has lost its support. `debris` makes both fall.
-- `paths.scan` tells the ghouls that there is a new hole.
+- `paths.scan` tells the ghouls what has changed: around the hole, and where a piece fell away.
 
 ## 5. Win or lose
 

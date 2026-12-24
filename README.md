@@ -18,7 +18,7 @@ It is not a text filter over a 3D picture. Every side of every voxel picks its o
 ## Start your own game
 
 ```
-npx https://github.com/dimitritholen/ansi-engine/releases/download/v0.1.0/create-ansi-game-0.1.0.tgz my-game
+npx https://github.com/dimitritholen/ansi-engine/releases/download/v0.1.1/create-ansi-game-0.1.1.tgz my-game
 cd my-game
 npm install
 npm run dev
@@ -31,7 +31,7 @@ You get a small game that already works: a hero, ghouls, a sword, fire and a wal
 You need Node.js 20 or newer and some JavaScript or TypeScript. In a project you already have:
 
 ```
-npm install three https://github.com/dimitritholen/ansi-engine/releases/download/v0.1.0/ansi-engine-0.1.0.tgz
+npm install three https://github.com/dimitritholen/ansi-engine/releases/download/v0.1.1/ansi-engine-0.1.1.tgz
 ```
 
 ## Your first scene
