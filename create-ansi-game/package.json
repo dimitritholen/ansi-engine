@@ -1,6 +1,6 @@
 {
   "name": "create-ansi-game",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Start a 3D game in ANSI art with ansi-engine",
   "type": "module",
   "license": "MIT",

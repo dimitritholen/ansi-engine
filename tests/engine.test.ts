@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { toAns } from '../src/ans.ts';
 import { TextMap } from '../src/map.ts';
 import { VoxelGrid, VoxelModel } from '../src/model.ts';
+import { FlowField } from '../src/nav.ts';
 import { buildLut, lookup, PALETTES } from '../src/palette.ts';
 import { parseVox } from '../src/vox.ts';
 import { World } from '../src/world.ts';
@@ -34,6 +35,17 @@ test('what stands on the ground stays, what loses its foot falls', () => {
   assert.ok(world.at(32, 2, 32) > 0);
 });
 
+test('what hangs over the edge of the checked area falls too', () => {
+  const world = pillar();
+  const flag = world.grid.color(0xff0000);
+  world.grid.box(36, 40, 32, 60, 44, 33, flag);
+  assert.equal(world.collapse(new THREE.Vector3(32, 12, 32), 12).pieces.length, 0);
+  world.carve(new THREE.Vector3(32, 14, 32), 8);
+  const { pieces } = world.collapse(new THREE.Vector3(32, 14, 32), 12);
+  assert.equal(pieces.length, 1);
+  assert.equal(world.at(58, 42, 32), 0);
+});
+
 test('bodies stop at walls and cannot leave the world', () => {
   const world = pillar();
   const at = new THREE.Vector3(20, 8, 32);
@@ -41,6 +53,58 @@ test('bodies stop at walls and cannot leave the world', () => {
   assert.ok(at.x <= 25);
   for (let i = 0; i < 60; i++) world.move(at, -1, 0, 3, 16);
   assert.ok(at.x >= 3);
+});
+
+test('a body slips past a small ledge and gets out of rubble', () => {
+  const world = new World([64, 64, 64], 8);
+  const stone = world.grid.color(0x808080);
+  world.grid.box(0, 0, 0, 64, 8, 64, stone);
+  world.grid.box(0, 8, 30, 30, 40, 34, stone);
+  world.build();
+  const at = new THREE.Vector3(32, 8, 20);
+  for (let i = 0; i < 60; i++) world.move(at, 0, 1, 4, 20);
+  assert.ok(at.z > 40);
+  const caught = new THREE.Vector3(32, 8, 30);
+  assert.ok(world.blocked(caught.x, 14, caught.z, 4, 14));
+  for (let i = 0; i < 30; i++) world.move(caught, 0, -1, 4, 20);
+  assert.ok(caught.z < 24);
+  const wall = new THREE.Vector3(12, 8, 20);
+  for (let i = 0; i < 60; i++) world.move(wall, 0, 1, 4, 20);
+  assert.ok(wall.z <= 26);
+});
+
+test('a sidestep never ends inside a wall', () => {
+  const world = new World([64, 64, 64], 8);
+  const stone = world.grid.color(0x808080);
+  world.grid.box(0, 0, 0, 64, 8, 64, stone);
+  world.grid.box(29, 8, 20, 30, 40, 21, stone);
+  world.grid.box(36, 8, 21, 37, 40, 22, stone);
+  world.build();
+  const at = new THREE.Vector3(32.25, 8, 20);
+  assert.equal(world.blocked(at.x, 14, at.z, 4, 14), false);
+  for (let i = 0; i < 20; i++) {
+    world.move(at, 1, 0, 4, 20);
+    assert.equal(world.blocked(at.x, 14, at.z, 4, 14), false);
+  }
+});
+
+test('a path opens where a piece far from the blast has fallen', () => {
+  const world = new World([128, 64, 32], 8);
+  const stone = world.grid.color(0x808080);
+  world.grid.box(0, 0, 0, 128, 8, 32, stone);
+  world.grid.box(10, 8, 12, 16, 40, 20, stone);
+  world.grid.box(16, 12, 0, 100, 24, 32, stone);
+  world.build();
+  const paths = new FlowField(world);
+  const far = new THREE.Vector3(92, 8, 4);
+  const goal = new THREE.Vector3(108, 8, 4);
+  paths.aim(goal);
+  assert.ok(paths.distance(far) > 5000);
+  const at = new THREE.Vector3(13, 14, 16);
+  world.carve(at, 8);
+  for (const piece of world.collapse(at, 24).pieces) paths.scan(piece.at, piece.model.radius);
+  paths.aim(goal);
+  assert.ok(paths.distance(far) < 5000);
 });
 
 test('a text map becomes a world', () => {

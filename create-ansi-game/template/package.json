@@ -9,7 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "ansi-engine": "https://github.com/dimitritholen/ansi-engine/releases/download/v0.1.0/ansi-engine-0.1.0.tgz",
+    "ansi-engine": "https://github.com/dimitritholen/ansi-engine/releases/download/v0.1.1/ansi-engine-0.1.1.tgz",
     "three": "^0.188.0"
   },
   "devDependencies": {

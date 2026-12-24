@@ -108,8 +108,13 @@ function explode() {
   const step = aim.clone().sub(at).setY(0).normalize().multiplyScalar(2);
   for (let i = 0; i < 40 && !world.at(at.x, at.y, at.z); i++) at.add(step);
   debris.throw(world.carve(at, 13), at);
-  for (const piece of world.collapse(at).pieces) debris.drop(piece, at);
-  paths.scan(at, 40);
+  const fallen = world.collapse(at);
+  debris.throw(fallen.loose, at);
+  paths.scan(at, 54);
+  for (const piece of fallen.pieces) {
+    debris.drop(piece, at);
+    paths.scan(piece.at, piece.model.radius);
+  }
   for (const foe of [...foes]) if (foe.position.distanceTo(at) < 26) kill(foe);
   flash.position.copy(at);
   flash.power = 5;

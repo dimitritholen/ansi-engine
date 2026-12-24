@@ -85,14 +85,19 @@ export class World extends THREE.Group {
     return this.grid.get(Math.floor(x), Math.floor(y), Math.floor(z));
   }
 
-  blocked(x: number, y: number, z: number, radius: number, height: number) {
+  private overlap(x: number, y: number, z: number, radius: number, height: number, most = Infinity) {
     const [w, , d] = this.grid.size;
-    if (x < radius || z < radius || x > w - radius || z > d - radius) return true;
+    if (x < radius || z < radius || x > w - radius || z > d - radius) return Infinity;
+    let hits = 0;
     for (let up = 0; ; up = Math.min(up + 3, height)) {
-      if (this.at(x, y + up, z)) return true;
-      for (let i = 0; i < 8; i++) if (this.at(x + Math.cos((i * Math.PI) / 4) * radius, y + up, z + Math.sin((i * Math.PI) / 4) * radius)) return true;
-      if (up >= height) return false;
+      if (this.at(x, y + up, z)) hits++;
+      for (let i = 0; i < 8; i++) if (this.at(x + Math.cos((i * Math.PI) / 4) * radius, y + up, z + Math.sin((i * Math.PI) / 4) * radius)) hits++;
+      if (up >= height || hits > most) return hits;
     }
+  }
+
+  blocked(x: number, y: number, z: number, radius: number, height: number) {
+    return this.overlap(x, y, z, radius, height, 0) > 0;
   }
 
   ground(x: number, z: number, from: number) {
@@ -101,11 +106,28 @@ export class World extends THREE.Group {
   }
 
   move(at: THREE.Vector3, dx: number, dz: number, radius: number, height: number, step = 6) {
-    const free = (x: number, z: number) => this.at(x, 0, z) > 0 && !this.blocked(x, at.y + step, z, radius, height - step);
-    let moved = false;
-    if (dx && free(at.x + dx, at.z)) [at.x, moved] = [at.x + dx, true];
-    if (dz && free(at.x, at.z + dz)) [at.z, moved] = [at.z + dz, true];
-    return moved;
+    const inside = this.overlap(at.x, at.y + step, at.z, radius, height - step);
+    const free = (x: number, z: number) => this.at(x, 0, z) > 0 && this.overlap(x, at.y + step, z, radius, height - step, inside) <= inside;
+    const slide = (x: number, z: number) => {
+      if (free(at.x + x, at.z + z)) {
+        at.x += x;
+        at.z += z;
+        return true;
+      }
+      for (let aside = 1; aside <= radius; aside++) for (const side of [aside, -aside]) {
+        const [sx, sz] = x ? [0, side] : [side, 0];
+        if (!free(at.x + sx, at.z + sz) || !free(at.x + x + sx, at.z + z + sz)) continue;
+        const pace = Math.min(Math.abs(x + z) / aside, 1);
+        if (!free(at.x + sx * pace, at.z + sz * pace)) continue;
+        at.x += sx * pace;
+        at.z += sz * pace;
+        return true;
+      }
+      return false;
+    };
+    const across = dx !== 0 && slide(dx, 0);
+    const along = dz !== 0 && slide(0, dz);
+    return across || along;
   }
 
   sees(a: THREE.Vector3, b: THREE.Vector3) {
@@ -128,6 +150,18 @@ export class World extends THREE.Group {
         grid.set(x, y, z, 0);
         loose.push({ x, y, z, color });
       } else if (char && far < 2.4 && noise(x, y, z) > 0.35) grid.set(x, y, z, char);
+    }
+    for (let pass = 0; pass < 3; pass++) {
+      const rags: Loose[] = [];
+      for (let y = Math.max(y0, this.floor); y <= y1; y++) for (let z = cz - reach; z <= cz + reach; z++) for (let x = cx - reach; x <= cx + reach; x++) {
+        const color = grid.get(x, y, z);
+        if (!color || Math.hypot(x - at.x, y - at.y, z - at.z) > radius * 1.15 + 2) continue;
+        let near = -1;
+        for (let b = y - 1; b <= y + 1; b++) for (let c = z - 1; c <= z + 1; c++) for (let a = x - 1; a <= x + 1; a++) if (grid.get(a, b, c)) near++;
+        if (near < 10) rags.push({ x, y, z, color });
+      }
+      for (const { x, y, z } of rags) grid.set(x, y, z, 0);
+      loose.push(...rags);
     }
     if (loose.length) this.touch(cx - reach, y0, cz - reach, cx + reach, y1 + 1, cz + reach);
     return loose;
@@ -158,21 +192,13 @@ export class World extends THREE.Group {
       queue[tail++] = i;
     };
     const flood = (head: number) => {
-      for (; head < tail; head++) for (let k = 0; k < 6; k++) push(queue[head] + steps[k]);
+      for (let next = head; next < tail; next++) for (let k = 0; k < 6; k++) push(queue[next] + steps[k]);
     };
     for (let z = 1; z < bd - 1; z++) for (let x = 1; x < bw - 1; x++) if (data[((floor - 1) * d + z - 1 + z0) * w + x - 1 + x0]) push(layer + z * bw + x);
-    for (let y = 1; y < bh - 1; y++) {
-      for (let x = 1; x < bw - 1; x++) for (const z of [1, bd - 2]) push((y * bd + z) * bw + x);
-      for (let z = 1; z < bd - 1; z++) for (const x of [1, bw - 2]) push((y * bd + z) * bw + x);
-    }
     flood(0);
     const pieces: Piece[] = [];
     const loose: Loose[] = [];
-    for (let i = open.indexOf(1); i >= 0; i = open.indexOf(1, i)) {
-      const start = tail;
-      push(i);
-      flood(start);
-      const cells = Array.from(queue.subarray(start, tail), world);
+    const release = (cells: Vec3[]) => {
       const low = [0, 1, 2].map((n) => cells.reduce((m, c) => Math.min(m, c[n]), Infinity));
       const high = [0, 1, 2].map((n) => cells.reduce((m, c) => Math.max(m, c[n] + 1), 0));
       const small = cells.length < crumb;
@@ -182,10 +208,55 @@ export class World extends THREE.Group {
         if (part) part.set(x - low[0], y - low[1], z - low[2], data[at]);
         else loose.push({ x, y, z, color: data[at] });
         data[at] = 0;
+        if (x >= x0 && x < x1 && z >= z0 && z < z1) open[((y - floor + 1) * bd + z - z0 + 1) * bw + x - x0 + 1] = 0;
       }
       this.touch(low[0], low[1], low[2], high[0], high[1], high[2]);
       if (part) pieces.push({ model: new VoxelModel(part, part.size.map((n) => -n / 2) as Vec3), at: new THREE.Vector3(...low.map((v, n) => (v + high[n]) / 2)) });
+    };
+    const edge = (i: number) => {
+      if (!open[i]) return;
+      const start = tail;
+      push(i);
+      flood(start);
+      const cells = this.hanging(world(i));
+      if (cells) release(cells);
+    };
+    for (let y = 1; y < bh - 1; y++) {
+      for (let x = 1; x < bw - 1; x++) for (const z of [1, bd - 2]) edge((y * bd + z) * bw + x);
+      for (let z = 1; z < bd - 1; z++) for (const x of [1, bw - 2]) edge((y * bd + z) * bw + x);
+    }
+    for (let i = open.indexOf(1); i >= 0; i = open.indexOf(1, i)) {
+      const start = tail;
+      push(i);
+      flood(start);
+      release(Array.from(queue.subarray(start, tail), world));
     }
     return { pieces, loose };
+  }
+
+  private hanging([x, y, z]: Vec3, most = 60000): Vec3[] | undefined {
+    const { grid: { size: [w, h, d], data }, floor } = this;
+    const layer = w * d;
+    const seen = new Set<number>();
+    const stack: number[] = [];
+    const visit = (i: number) => {
+      if (!data[i] || seen.has(i)) return;
+      seen.add(i);
+      stack.push(i);
+    };
+    visit((y * d + z) * w + x);
+    while (stack.length) {
+      const i = stack.pop()!;
+      if (i < (floor + 1) * layer && data[i - layer]) return;
+      if (seen.size > most) return;
+      const [a, c] = [i % w, Math.floor((i % layer) / w)];
+      if (i + layer < h * layer) visit(i + layer);
+      if (a > 0) visit(i - 1);
+      if (a < w - 1) visit(i + 1);
+      if (c > 0) visit(i - w);
+      if (c < d - 1) visit(i + w);
+      if (i >= (floor + 1) * layer) visit(i - layer);
+    }
+    return Array.from(seen, (i) => [i % w, Math.floor(i / layer), Math.floor((i % layer) / w)]);
   }
 }

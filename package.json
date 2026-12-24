@@ -1,6 +1,6 @@
 {
   "name": "ansi-engine",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "ANSI voxel engine for Three.js: 3D games in 16 colours and ░▒▓█",
   "type": "module",
   "license": "MIT",
