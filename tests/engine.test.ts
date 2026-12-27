@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import * as THREE from 'three';
 import { toAns } from '../src/ans.ts';
+import { Input } from '../src/input.ts';
 import { TextMap } from '../src/map.ts';
 import { VoxelGrid, VoxelModel } from '../src/model.ts';
 import { FlowField } from '../src/nav.ts';
@@ -157,4 +158,38 @@ test('a snapshot is a valid .ANS file with a SAUCE record', () => {
   assert.equal(sauce.toString('latin1', 0, 7), 'SAUCE00');
   assert.equal(sauce.readUInt16LE(96), 80);
   assert.equal(sauce.readUInt32LE(90), file.indexOf(26));
+});
+
+test('unplugging a gamepad stops movement and releases its buttons', (t) => {
+  const canvas = new EventTarget() as HTMLElement;
+  const pad = { mapping: 'standard', connected: true, axes: [0.5, -0.5], buttons: [{ pressed: true }, { pressed: true }] };
+  let slot: typeof pad | null = pad;
+  Object.assign(globalThis, { addEventListener: canvas.addEventListener.bind(canvas) });
+  Object.assign(navigator, { getGamepads: () => [slot] });
+  t.after(() => {
+    Reflect.deleteProperty(globalThis, 'addEventListener');
+    Reflect.deleteProperty(navigator, 'getGamepads');
+  });
+
+  const input = new Input(canvas);
+  const state = () => ({ move: input.move.toArray(), down: input.down('Pad0'), pressed: input.pressed('Pad0') });
+  input.poll();
+  assert.deepEqual(state(), { move: [0.5, -0.5], down: true, pressed: true });
+  input.flush();
+  slot = null;
+  input.poll();
+  assert.deepEqual(state(), { move: [0, 0], down: false, pressed: false });
+
+  slot = pad;
+  input.poll();
+  assert.ok(input.pressed('Pad0'));
+  input.flush();
+  assert.ok(input.down('Pad1'));
+  pad.buttons.pop();
+  input.poll();
+  assert.ok(input.down('Pad0') && !input.pressed('Pad0'));
+  assert.equal(input.down('Pad1'), false);
+  pad.connected = false;
+  input.poll();
+  assert.deepEqual(state(), { move: [0, 0], down: false, pressed: false });
 });

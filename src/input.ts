@@ -56,16 +56,20 @@ export class Input {
   }
 
   poll() {
-    const pad = navigator.getGamepads?.().find((p) => p?.mapping === 'standard');
-    if (!pad) return;
-    pad.buttons.forEach((b, i) => {
+    const pad = navigator.getGamepads?.().find((p) => p?.mapping === 'standard' && p.connected !== false);
+    // Detect new presses before replacing the held buttons with this frame's snapshot.
+    pad?.buttons.forEach((b, i) => {
       const code = 'Pad' + i;
       if (b.pressed && !this.buttons.has(code)) this.fresh.add(code);
-      if (b.pressed) this.buttons.add(code);
-      else this.buttons.delete(code);
     });
-    if (!this.stick) this.move.set(pad.axes[0], pad.axes[1]);
-    if (this.move.length() < 0.2) this.move.set(0, 0);
+    this.buttons.clear();
+    pad?.buttons.forEach((b, i) => {
+      if (b.pressed) this.buttons.add('Pad' + i);
+    });
+    if (!this.stick) {
+      this.move.set(pad?.axes[0] ?? 0, pad?.axes[1] ?? 0);
+      if (this.move.length() < 0.2) this.move.set(0, 0);
+    }
   }
 
   down(...codes: string[]) {
